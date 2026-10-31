@@ -13,6 +13,6 @@
     "smoke": "electron test/renderer.test.cjs"
   },
   "devDependencies": {
-    "electron": "44.5.1"
+    "electron": "44.10.1"
   }
 }
