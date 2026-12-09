@@ -239,6 +239,21 @@ mismo, y de paso separa el botón principal de la navegación. `npm run smoke`
 lo mide en cada vista (9-bis): si sumás una pieza que pega su anillo contra un
 borde, falla ahí.
 
+### El anillo sale como entra
+
+La transición del anillo vive en el estado **base** de lo enfocable
+(`:where(...)` en base.css, sin especificidad), no en `:focus-visible`: puesta
+ahí solo valía mientras había foco, y al soltarlo el anillo se iba de golpe. Un
+componente con su propia `transition` pisa la de la base, así que suma
+`box-shadow var(--ox-t-1)` a la suya (pestaña, segmentado, slider). Vino de la
+auditoría de Tessera (dic 2026), igual que la transición del fondo de las celdas
+(`.ox-table td`, porque el fondo del hover está en la celda), la del color de
+`.ox-field__hint` y la del valor de la statusbar.
+
+**El documento va en modo estándar**: `index.html` arranca con `<!DOCTYPE
+html>` y `<html lang="es">`. Sin doctype Chromium lo arma en modo quirks, donde
+una tabla no hereda el interlineado y las cuentas de alto cambian.
+
 ### Dentro de la vista
 
 `head({ title, sub, crumbs, actions, linea })` de `ui.js` arma el
