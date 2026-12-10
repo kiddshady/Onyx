@@ -239,13 +239,37 @@ mismo, y de paso separa el botón principal de la navegación. `npm run smoke`
 lo mide en cada vista (9-bis): si sumás una pieza que pega su anillo contra un
 borde, falla ahí.
 
+### Todo lo enfocable lo muestra
+
+El anillo es un **outline** (1,5px, despegado 2px), no una sombra. Hecho con
+`box-shadow`, la sombra propia de un control le ganaba por ir en una hoja
+posterior con la misma especificidad: el botón secundario, el primario, el
+select, el switch y el check no mostraban nada con Tab (Quire, oct 2026; en
+dic 2026 apareció igual en Tessera, Apex, ChemEngine, Pharos y Mnemus, y se
+llevó a toda la familia). El outline es otra propiedad: ninguna sombra lo pisa
+y la del control sigue debajo. Lo que despega el anillo del control ya no es
+una sombra del color del fondo sino aire transparente: se ve la superficie de
+atrás, sea el fondo o un modal.
+
+Una pieza que dibuja su propio anillo (inset, o en el `::before`) le apaga el
+de la casa con `outline-color: transparent` en su `:focus-visible`: el
+`.ox-segmented__opt`, la `.ox-listitem` y el `.ox-wincontrol`. Los campos de
+texto también: dicen el foco con su halo, y Chromium les da `:focus-visible`
+al hacer clic. `npm run smoke` lo mide en cada vista (9-bis-2): si sumás un
+control cuyo foco no se ve, falla ahí.
+
 ### El anillo sale como entra
 
-La transición del anillo vive en el estado **base** de lo enfocable
-(`:where(...)` en base.css, sin especificidad), no en `:focus-visible`: puesta
-ahí solo valía mientras había foco, y al soltarlo el anillo se iba de golpe. Un
-componente con su propia `transition` pisa la de la base, así que suma
-`box-shadow var(--ox-t-1)` a la suya (pestaña, segmentado, slider). Vino de la
+Lo enfocable lleva el outline puesto **en transparente** desde antes
+(`:where(...)` en base.css, sin especificidad), y el foco solo le cambia el
+color: de `none` a un outline no hay nada que animar. La transición vive en ese
+estado base y no en `:focus-visible`: puesta ahí solo valía mientras había
+foco, y al soltarlo el anillo se iba de golpe. Un componente con su propia
+`transition` pisa la de la base, así que suma `outline-color var(--ox-t-1)` a
+la suya (select, slider, switch, check, pestaña; `--tr-color` ya lo lleva), y
+el que dibuja su anillo con sombra suma `box-shadow` (segmentado). El humo
+(9-bis-2) mide las dos puntas: que lo que cambia con el foco esté en la
+transición del estado enfocado y en la del quieto. Vino de la
 auditoría de Tessera (dic 2026), igual que la transición del fondo de las celdas
 (`.ox-table td`, porque el fondo del hover está en la celda), la del color de
 `.ox-field__hint` y la del valor de la statusbar.

@@ -2417,6 +2417,83 @@ app.whenReady().then(async () => {
   ok('una .ox-listitem al borde de un .ox-scroll no corta su anillo', listaAlBorde.length === 0, '\n      ' + listaAlBorde.join('\n      '));
   await js(`document.getElementById('aud-notr')?.remove()`);
 
+  /* ── 9-bis-2. Todo lo enfocable muestra su anillo, y entra y sale suave ─────
+     El otro lado de 9-bis: que ningún control se quede SIN anillo. Cuando el
+     anillo era una sombra, la sombra propia de un control (el filete del
+     secundario, la del select, el switch y el check) le ganaba por ir en una
+     hoja posterior con la misma especificidad: con Tab no se veía nada (Quire,
+     oct 2026; Tessera, Apex, ChemEngine, Pharos y Mnemus, dic 2026). Ahora es
+     un outline. Cuenta como anillo cualquiera de los de la casa: el outline,
+     una sombra que aparece con el foco (el inset del segmentado y de la
+     listitem) o la del ::before (los controles de ventana). Los campos de
+     texto quedan afuera: dicen el foco con su halo.
+     Y lo que cambia tiene que estar en la transición del estado enfocado (al
+     entrar) y del quieto (al salir); un outline que pasa de none a solid es
+     de golpe aunque el color transicione. */
+  console.log('\n9-bis-2. Todo lo enfocable muestra su anillo');
+  const AUDITAR_SIN_ANILLO = `((scope) => {
+  const frz = document.createElement('style');
+  frz.textContent = '*,*::before,*::after{transition:none!important}';
+  const PS = ['', '::before'];
+  const leer = (el) => {
+    document.head.appendChild(frz);
+    const o = PS.map((ps) => { const s = getComputedStyle(el, ps || null);
+      return { sombra: s.boxShadow, color: s.outlineColor, estilo: s.outlineStyle, ancho: s.outlineWidth }; });
+    frz.remove();
+    return o;
+  };
+  const vis = (o) => o.estilo !== 'none' && parseFloat(o.ancho) > 0 && !/rgba\\(0, 0, 0, 0\\)|transparent/.test(o.color);
+  const cubre = (el, ps, p) => { const s = getComputedStyle(el, ps || null);
+    const t = s.transitionProperty.split(',').map((x) => x.trim()); const d = s.transitionDuration.split(',').map(parseFloat);
+    return t.some((x, i) => (x === p || x === 'all' || (p.startsWith('outline') && x === 'outline')) && d[i % d.length] > 0); };
+  const SEL = 'a[href],button:not([disabled]):not([tabindex="-1"]),input:not([disabled]):not([type=hidden]),select,textarea,[tabindex]:not([tabindex="-1"]),[contenteditable="true"]';
+  const name = (el) => {
+    const id = el.id ? '#' + el.id : '';
+    const cls = [...el.classList].slice(0, 2).map((c) => '.' + c).join('');
+    const txt = (el.getAttribute('aria-label') || el.dataset.tip || el.textContent || '').trim().replace(/\\s+/g, ' ').slice(0, 24);
+    return el.tagName.toLowerCase() + id + cls + (txt ? ' «' + txt + '»' : '');
+  };
+  const sin = []; const golpe = [];
+  const antes = document.activeElement;
+  for (const el of scope.querySelectorAll(SEL)) {
+    if (el.closest('[inert],[hidden],[aria-hidden="true"]')) continue;
+    if (el.matches('.ox-input, .ox-textarea')) continue;
+    const cs = getComputedStyle(el);
+    if (cs.visibility === 'hidden' || cs.display === 'none') continue;
+    const r = el.getBoundingClientRect();
+    if (r.width < 2 || r.height < 2) continue;
+    el.blur();
+    const a = leer(el);
+    el.focus({ focusVisible: true, preventScroll: true });
+    if (document.activeElement !== el || !el.matches(':focus-visible')) { el.blur(); continue; }
+    const b = leer(el);
+    const cambios = [];
+    PS.forEach((ps, i) => {
+      if (vis(b[i]) && (!vis(a[i]) || a[i].color !== b[i].color)) cambios.push([ps, 'outline-color', a[i].estilo !== b[i].estilo || a[i].ancho !== b[i].ancho]);
+      if (a[i].sombra !== b[i].sombra) cambios.push([ps, 'box-shadow', false]);
+    });
+    if (!cambios.length) { el.blur(); sin.push(name(el)); continue; }
+    const mal = new Set();
+    for (const [ps, p, forma] of cambios) {
+      if (forma) mal.add(ps + 'outline-style');
+      if (!cubre(el, ps, p)) mal.add(ps + p + ' al entrar');
+    }
+    el.blur();
+    for (const [ps, p] of cambios) if (!cubre(el, ps, p)) mal.add(ps + p + ' al salir');
+    if (mal.size) golpe.push(name(el) + '  [' + [...mal].join(', ') + ']');
+  }
+  antes?.focus?.({ preventScroll: true });
+  return { sin, golpe };
+})(document)`;
+  for (const v of ['inicio', 'items', 'piezas', 'ajustes']) {
+    await click(`[data-view="${v}"]`);
+    await sleep(700);
+    await js(`document.querySelectorAll('#view tbody tr').forEach((tr) => tr.tabIndex = 0)`);
+    const { sin, golpe } = await js(AUDITAR_SIN_ANILLO);
+    ok(`${v}: todo lo enfocable muestra su anillo`, sin.length === 0, '\n      ' + sin.join('\n      '));
+    ok(`${v}: el anillo entra y sale con transición`, golpe.length === 0, '\n      ' + golpe.join('\n      '));
+  }
+
   /* ── 9-ter. El relevo de vistas ────────────────────────────────────────────
      Primero la vista vieja se iba de un cuadro al otro y la nueva arrancaba
      desde transparente: un cuadro vacío. Después la vieja pasó a un calco que
