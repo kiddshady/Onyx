@@ -2454,6 +2454,9 @@ app.whenReady().then(async () => {
     return el.tagName.toLowerCase() + id + cls + (txt ? ' «' + txt + '»' : '');
   };
   const sin = []; const golpe = [];
+  // El congelado de 9-bis (aud-notr) apaga las transiciones, y acá se miden:
+  // se aparta mientras tanto y vuelve al final.
+  const notr = document.getElementById('aud-notr'); notr?.remove();
   const antes = document.activeElement;
   for (const el of scope.querySelectorAll(SEL)) {
     if (el.closest('[inert],[hidden],[aria-hidden="true"]')) continue;
@@ -2483,6 +2486,7 @@ app.whenReady().then(async () => {
     if (mal.size) golpe.push(name(el) + '  [' + [...mal].join(', ') + ']');
   }
   antes?.focus?.({ preventScroll: true });
+  if (notr) document.head.appendChild(notr);
   return { sin, golpe };
 })(document)`;
   for (const v of ['inicio', 'items', 'piezas', 'ajustes']) {
