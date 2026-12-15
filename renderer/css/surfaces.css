@@ -222,6 +222,7 @@
    columna, y la columna es un .ox-scroll que recorta. El de base.css sale
    3.5px por fuera y se cortaba contra ese borde (salió en Idiolect, sep 2026). */
 .ox-listitem:focus-visible { outline-color: transparent; box-shadow: inset 0 0 0 1.5px var(--ox-ring); }
+html[data-modalidad='puntero'] .ox-listitem:focus-visible { box-shadow: inset 0 0 0 1.5px transparent; }
 .ox-listitem.is-selected { background: var(--ox-wash-2); }
 .ox-listitem.is-selected::before {
   content: '';

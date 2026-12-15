@@ -31,7 +31,9 @@ const ok = (n, c, x = '') => { if (c) { pass++; console.log(`  ok   ${n}`); } el
 const bail = (w, e) => { console.log(`ABORTADO ${w}`, e?.stack || e || ''); app.exit(3); };
 process.on('unhandledRejection', (e) => bail('rechazo', e));
 process.on('uncaughtException', (e) => bail('excepción', e));
-setTimeout(() => bail('timeout de 120s'), 120000);
+// Una corrida limpia tarda ~115 s (dic 2026), y con la máquina ocupada pasó
+// los 130: el tope deja margen.
+setTimeout(() => bail('timeout de 180s'), 180000);
 
 app.whenReady().then(async () => {
   require(path.join(ROOT, 'src', 'ipc.cjs')).register();
@@ -1533,6 +1535,56 @@ app.whenReady().then(async () => {
   await sleep(400);
   ok('Shift+Tab vuelve a la fila y siguen a la vista (foco de teclado en la fila)', /ox-listitem/.test(await enfocado()) && (await acciones()) === 1, `opacity=${await acciones()} foco=${await enfocado()}`);
   await js(`document.activeElement?.blur(); document.getElementById('test-fila')?.removeAttribute('id'); true`);
+  await sleep(300);
+
+  /* ── 8-nonies-bis. Un Shift suelto no es navegar ──────────────────────────
+     Lo clickeado se queda con el foco, y Chromium prende :focus-visible con
+     cualquier tecla, también un Shift solo (el del atajo de ShareX, sobre el
+     rail de Apex, dic 2026). initModalidad() + base.css lo apagan con el
+     último gesto de mouse. Eventos REALES: los sintéticos no mueven la
+     heurística y el chequeo pasaría sin medir nada. Se prueba un anillo de
+     outline (el ítem del rail) y uno de sombra (la fila). */
+  console.log('\n8-nonies-bis. Un Shift suelto después de un clic no prende el anillo');
+  const anillo = () => js(`(() => { const el = document.activeElement; const cs = getComputedStyle(el);
+    return { clase: el.className, fv: el.matches(':focus-visible'), outline: cs.outlineColor, sombra: cs.boxShadow }; })()`);
+  const TRANSP = 'rgba(0, 0, 0, 0)';
+  const shiftSolo = () => { win.webContents.sendInputEvent({ type: 'keyDown', keyCode: 'Shift', modifiers: ['shift'] }); win.webContents.sendInputEvent({ type: 'keyUp', keyCode: 'Shift' }); };
+  const navPiezas = await js(`(() => { const r = document.querySelector('.ox-navitem[data-view="piezas"]').getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; })()`);
+  await puntero('mouseDown', navPiezas.x, navPiezas.y, { button: 'left', clickCount: 1 });
+  await puntero('mouseUp', navPiezas.x, navPiezas.y, { button: 'left', clickCount: 1 });
+  await sleep(500);
+  shiftSolo();
+  await sleep(400);
+  const railShift = await anillo();
+  ok('Chromium sí lo toma como teclado (el caso existe)', railShift.fv, JSON.stringify(railShift));
+  ok('pero el ítem del rail no muestra el anillo', /ox-navitem/.test(railShift.clase) && railShift.outline === TRANSP, JSON.stringify(railShift));
+  // El atajo entero de ShareX es Shift + Impr Pant: ninguna tecla que no
+  // mueva el foco cuenta, y el anillo tampoco sale al VOLVER a la ventana
+  // (Apex 0.14.1 ignoraba solo las modificadoras y ahí lo mostraba).
+  for (const k of ['PrintScreen', 'A', 'F5']) tecla(k);
+  await sleep(400);
+  const railOtras = await anillo();
+  ok('ni Impr Pant, una letra o F5', /ox-navitem/.test(railOtras.clase) && railOtras.outline === TRANSP && (await js(`document.documentElement.dataset.modalidad`)) === 'puntero', JSON.stringify(railOtras));
+  win.blur(); await sleep(300); win.focus(); await sleep(400);
+  const railVuelta = await anillo();
+  ok('al volver a la ventana, el ítem enfocado tampoco lo muestra', /ox-navitem/.test(railVuelta.clase) && railVuelta.fv && railVuelta.outline === TRANSP, JSON.stringify(railVuelta));
+  const fila2 = await js(`(() => { const it = document.querySelector('#design-scroll .ox-listitem'); if (!it) return null;
+    it.scrollIntoView({ block: 'center' }); const r = it.getBoundingClientRect(); return { x: r.left + 40, y: r.top + r.height / 2 }; })()`);
+  await sleep(300);
+  await puntero('mouseDown', fila2.x, fila2.y, { button: 'left', clickCount: 1 });
+  await puntero('mouseUp', fila2.x, fila2.y, { button: 'left', clickCount: 1 });
+  await sleep(400);
+  shiftSolo();
+  await sleep(400);
+  const filaShift = await anillo();
+  ok('ni la fila, que lo dibuja con sombra', /ox-listitem/.test(filaShift.clase) && filaShift.fv && filaShift.sombra.startsWith(TRANSP), JSON.stringify(filaShift));
+  tecla('Tab', ['shift']);
+  await sleep(400);
+  tecla('Tab');
+  await sleep(400);
+  const filaTab = await anillo();
+  ok('con Tab el anillo de la fila vuelve', /ox-listitem/.test(filaTab.clase) && filaTab.fv && !filaTab.sombra.startsWith(TRANSP), JSON.stringify(filaTab));
+  await js(`document.activeElement?.blur(); true`);
   await sleep(300);
 
   /* ── 8-undecies. swap(): reescribir un bloque sin cortes ──────────────────

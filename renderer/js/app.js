@@ -12,7 +12,7 @@ import { Icons } from './icons.js';
 import { Tooltip, Toast, Menu, Modal } from './overlays.js';
 import Router from './router.js';
 import { initClickFlash, initScrollFades, raf2, countTo, tick, bindSwitcher, swap, numero, frase } from './motion.js';
-import { viewEl, esc, paint, head, empty, mark, status, attempt, copy, colorToken, path } from './ui.js';
+import { viewEl, esc, paint, head, empty, mark, status, attempt, copy, colorToken, path, initModalidad } from './ui.js';
 import { fmtBytes, relTime, fmtDate, plural, monogram } from './format.js';
 import { designHTML, wireDesign } from './design-view.js';
 
@@ -536,6 +536,7 @@ async function boot() {
   Tooltip.init();
   initClickFlash();
   initScrollFades();
+  initModalidad();            // con el mouse, una tecla suelta no prende anillos
   wireShell();
   syncWindowColor();
 

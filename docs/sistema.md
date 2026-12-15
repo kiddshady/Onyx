@@ -258,6 +258,22 @@ texto también: dicen el foco con su halo, y Chromium les da `:focus-visible`
 al hacer clic. `npm run smoke` lo mide en cada vista (9-bis-2): si sumás un
 control cuyo foco no se ve, falla ahí.
 
+### Con el mouse, una tecla suelta no lo prende
+
+Lo clickeado se queda con el foco, y Chromium prende su `:focus-visible` con
+**cualquier** tecla que llegue después, también un Shift solo. En Apex (dic
+2026) el atajo de ShareX (Shift + Impr Pant) le prendía el anillo al ítem del
+rail, y también al volver a la ventana con un clic: el ítem enfocado lo
+mostraba un cuadro antes de que llegara el `pointerdown`. `initModalidad()`
+(ui.js, en el boot) anota en `<html data-modalidad>` el último gesto real:
+`puntero` con un `pointerdown`, `teclado` solo con las teclas que **mueven**
+el foco (Tab, flechas, Inicio/Fin, RePág/AvPág). Con `puntero`, base.css apaga
+el outline, y el segmentado, la `.ox-listitem` y el `.ox-wincontrol` apagan su
+sombra cada uno en su hoja. Una pieza nueva que dibuje su anillo con sombra
+suma esa regla. No anotes las teclas que NO cuentan: la primera versión
+ignoraba solo las modificadoras y se le escapó Impr Pant. El humo lo mide con
+eventos reales (8-nonies-bis).
+
 ### El anillo sale como entra
 
 Lo enfocable lleva el outline puesto **en transparente** desde antes

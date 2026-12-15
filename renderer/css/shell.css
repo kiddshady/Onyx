@@ -99,6 +99,7 @@
 .ox-wincontrol--close:hover::before { background: var(--ox-danger-dim); }
 .ox-wincontrol:focus-visible { outline-color: transparent; box-shadow: none; }
 .ox-wincontrol:focus-visible::before { box-shadow: 0 0 0 2px var(--ox-bg), 0 0 0 3.5px var(--ox-ring); }
+html[data-modalidad='puntero'] .ox-wincontrol:focus-visible::before { box-shadow: 0 0 0 2px transparent, 0 0 0 3.5px transparent; }
 .ox-wincontrol .ox-icon { width: 11px; height: 11px; stroke-width: 1.2; }
 
 /* ── Cuerpo ───────────────────────────────────────────────────────────────── */

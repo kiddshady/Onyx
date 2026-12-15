@@ -135,6 +135,13 @@ p, code, pre,
   outline-offset: 2px;
   border-radius: var(--ox-r-sm);
 }
+/* Un Shift solo después de un clic también prende :focus-visible en Chromium
+   (el del atajo de ShareX, sobre el rail de Apex). Con el último gesto de mouse
+   (data-modalidad, initModalidad() en ui.js) los anillos se apagan; los que
+   son sombra propia (segmentado, wincontrol, listitem) se apagan cada uno en
+   su hoja. Sin !important: el atributo + el elemento ya le ganan a
+   `.ox-tr:focus-visible`. */
+html[data-modalidad='puntero'] :focus-visible { outline-color: transparent; }
 
 /* ── Tipografía utilitaria ─────────────────────────────────────────────────── */
 .ox-display {
